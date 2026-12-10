@@ -1,0 +1,17 @@
+{
+  "name": "anime-preview",
+  "version": "1.0.0",
+  "description": "节操部新番导视 · 评论实时收集",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node api/server.js"
+  },
+  "dependencies": {
+    "axios": "^1.18.1",
+    "better-sqlite3": "^11.0.0",
+    "cheerio": "1.0.0-rc.12",
+    "cors": "^2.8.5",
+    "express": "^4.19.2"
+  }
+}

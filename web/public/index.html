@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>节操新番导视 · 评论收集</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar-title">
+        <h1>节操新番导视 · 评论收集</h1>
+        <span class="season-badge" id="seasonBadge">未选择季度</span>
+        <span class="sync-status" id="syncStatus">● 未连接</span>
+      </div>
+
+      <div class="toolbar">
+        <div class="fetch-group">
+          <input type="text" id="seasonInput" placeholder="季度代码，如 202610">
+          <button id="fetchBtn">从 yuc.wiki 抓取</button>
+        </div>
+        <div class="jump-bar">
+          <label for="jumpSelect">快速定位：</label>
+          <select id="jumpSelect">
+            <option value="">-- 选择动画 --</option>
+          </select>
+        </div>
+        <div class="transfer-group">
+          <button id="exportBtn">导出 JSON</button>
+          <label class="import-label">
+            导入 JSON
+            <input type="file" id="importInput" accept=".json,application/json" style="display:none;">
+          </label>
+        </div>
+      </div>
+
+      <div class="default-commenter-bar">
+        <span class="dc-label">我的信息：</span>
+        <input type="text" id="defaultName" placeholder="昵称" class="dc-name">
+        <input type="text" id="defaultQQ" placeholder="QQ号" class="dc-qq">
+        <span id="defaultAvatarStatus" class="dc-avatar-status">未设置QQ号</span>
+      </div>
+
+      <div id="loading" class="loading" style="display:none;">
+        <div class="spinner"></div>
+        <span id="loadingText">正在加载...</span>
+      </div>
+    </header>
+
+    <main id="animeList" class="anime-list"></main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+
+</html>
