@@ -95,13 +95,30 @@ body {
   letter-spacing: -0.01em;
 }
 
-.season-badge {
-  background: var(--c-primary-soft);
-  color: var(--c-primary);
-  padding: 3px 10px;
-  border-radius: 999px;
+.season-select-label {
   font-size: 12px;
   font-weight: 600;
+  color: var(--c-text-secondary);
+  white-space: nowrap;
+}
+
+.season-select {
+  max-width: 260px;
+  padding: 5px 10px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-family: inherit;
+  background: var(--c-bg-card);
+  color: var(--c-text);
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.season-select:focus {
+  outline: none;
+  border-color: var(--c-primary);
+  box-shadow: 0 0 0 3px rgba(90, 111, 214, 0.12);
 }
 
 .sync-status {

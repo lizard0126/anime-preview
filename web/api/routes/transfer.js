@@ -4,9 +4,19 @@ import { broadcast } from './sync.js';
 
 const router = express.Router();
 
-// GET /api/transfer/export  —— 导出全库评论，格式对齐历史 JSON
-router.get('/export', (_req, res) => {
-    const rows = db.prepare('SELECT * FROM comments ORDER BY anime_title, id').all();
+// GET /api/transfer/export?season=202610
+// 不传 season 时导出全库；传 season 时只导出该季度对应的评论
+router.get('/export', (req, res) => {
+    const { season } = req.query;
+    const rows = season
+        ? db.prepare(`
+            SELECT c.* FROM comments c
+            WHERE c.anime_title IN (
+              SELECT title FROM animes WHERE season = ?
+            )
+            ORDER BY c.anime_title, c.id
+          `).all(season)
+        : db.prepare('SELECT * FROM comments ORDER BY anime_title, id').all();
 
     // 按 anime_title 聚合成 { title, animes: [{ title, subtitle, comments }] }
     const map = new Map();
@@ -28,15 +38,38 @@ router.get('/export', (_req, res) => {
         });
     }
 
+    // 补上番剧信息（视觉图、类型、标签、制作、声优、放送），供桌面端生成图片使用
+    const metaRows = season
+        ? db.prepare('SELECT * FROM animes WHERE season = ?').all(season)
+        : db.prepare('SELECT * FROM animes').all();
+    const metaMap = new Map();
+    for (const m of metaRows) {
+        if (!metaMap.has(m.title)) metaMap.set(m.title, m);
+    }
+
+    const animes = [...map.values()].map((group) => {
+        const meta = metaMap.get(group.title);
+        return {
+            ...group,
+            type: meta?.type || '',
+            tags: meta?.tags ? JSON.parse(meta.tags) : [],
+            visual: meta?.visual || '',
+            staff: meta?.staff || '',
+            cast: meta?.cast || '',
+            broadcast: meta?.broadcast || ''
+        };
+    });
+
     const payload = {
         title: '新番速递',
+        season: season || null,
         exportedAt: new Date().toISOString(),
-        animes: [...map.values()]
+        animes
     };
 
     res.setHeader(
         'Content-Disposition',
-        `attachment; filename="anime-comments-${Date.now()}.json"`
+        `attachment; filename="anime-comments-${season || 'all'}-${Date.now()}.json"`
     );
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.send(JSON.stringify(payload, null, 2));

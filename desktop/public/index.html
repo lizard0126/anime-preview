@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>新番导视图片生成</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <div class="editor-panel">
+      <h1>天央动漫社 · 新番导视图片生成</h1>
+
+      <div class="toolbar">
+        <button id="loadJsonBtn">导入 JSON</button>
+        <button id="toggleSelectAllBtn">全选</button>
+        <button id="exportBtn" class="primary-btn">导出图片</button>
+        <span id="projectInfo" class="project-info"></span>
+      </div>
+
+      <div id="animeList" class="anime-list"></div>
+    </div>
+
+    <div class="preview-panel">
+      <div id="previewContainer">
+        <div class="preview-placeholder">点击左侧「预览」查看生成效果</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="log"></div>
+  <input type="file" id="fileInput" accept=".json,application/json" style="display:none;" />
+
+  <script src="app.js"></script>
+</body>
+</html>

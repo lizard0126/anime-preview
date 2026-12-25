@@ -1,6 +1,0 @@
-node_modules/
-web/node_modules/
-
-web/api/data.sqlite
-web/api/data.sqlite-shm
-web/api/data.sqlite-wal

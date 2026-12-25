@@ -1,0 +1,13 @@
+{
+  "name": "anime-preview-desktop",
+  "version": "1.0.0",
+  "description": "读取导出的 JSON，生成新番导视发布图片",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "puppeteer-core": "^24.39.1"
+  }
+}

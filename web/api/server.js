@@ -3,6 +3,7 @@ import cors from 'cors';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import fetchAnimeHandler from './handlers/fetch-anime.js';
+import animesRouter from './routes/animes.js';
 import commentsRouter from './routes/comments.js';
 import syncRouter from './routes/sync.js';
 import transferRouter from './routes/transfer.js';
@@ -20,6 +21,7 @@ app.get('/api/health', (_, res) => res.send('ok'));
 app.use('/api/comments', commentsRouter);
 app.use('/api/sync', syncRouter);
 app.use('/api/transfer', transferRouter);
+app.use('/api/animes', animesRouter);
 const publicDir = path.join(__dirname, '..', 'public');
 app.use(express.static(publicDir));
 

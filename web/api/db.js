@@ -22,6 +22,22 @@ db.exec(`
     UNIQUE(anime_title, name)
   );
   CREATE INDEX IF NOT EXISTS idx_title ON comments(anime_title);
+
+  CREATE TABLE IF NOT EXISTS animes (
+    season      TEXT NOT NULL,
+    title       TEXT NOT NULL,
+    subtitle    TEXT DEFAULT '',
+    type        TEXT DEFAULT '',
+    tags        TEXT DEFAULT '[]',
+    visual      TEXT DEFAULT '',
+    staff       TEXT DEFAULT '',
+    cast        TEXT DEFAULT '',
+    broadcast   TEXT DEFAULT '',
+    sort_order  INTEGER NOT NULL DEFAULT 0,
+    updated_at  INTEGER NOT NULL,
+    PRIMARY KEY (season, title)
+  );
+  CREATE INDEX IF NOT EXISTS idx_animes_season ON animes(season);
 `);
 
 export default db;

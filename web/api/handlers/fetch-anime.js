@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { load } from 'cheerio';
+import db from '../db.js';
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -22,10 +23,42 @@ export default async function handler(req, res) {
     const entries = response.data.match(/<!--#[A-C]\d+-->[\s\S]*?(?=<!--#[A-C]\d+-->|$)/g) || [];
     const animes = entries.map(e => parseEntry(load(e))).filter(Boolean);
 
+    if (animes.length > 0) {
+      saveSeason(season, animes);
+    }
+
     res.status(200).json({ success: true, data: animes, count: animes.length });
   } catch (err) {
     res.status(200).json({ success: false, error: err.message });
   }
+}
+
+function saveSeason(season, animes) {
+  const now = Date.now();
+  const insert = db.prepare(`
+    INSERT OR REPLACE INTO animes (
+      season, title, subtitle, type, tags, visual, staff, cast, broadcast, sort_order, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+
+  db.transaction(() => {
+    db.prepare('DELETE FROM animes WHERE season = ?').run(season);
+    animes.forEach((a, i) => {
+      insert.run(
+        season,
+        a.title,
+        a.subtitle || '',
+        a.type || '',
+        JSON.stringify(a.tags || []),
+        a.visual || '',
+        a.staff || '',
+        a.cast || '',
+        a.broadcast || '',
+        i,
+        now
+      );
+    });
+  })();
 }
 
 function parseEntry($) {

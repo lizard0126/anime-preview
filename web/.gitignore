@@ -1,0 +1,6 @@
+node_modules/
+
+api/data.sqlite
+api/data.sqlite-shm
+api/data.sqlite-wal
+api/fix-title.mjs

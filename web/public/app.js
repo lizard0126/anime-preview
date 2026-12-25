@@ -22,6 +22,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initEventListeners();
   renderAnimeList();
   startSync();
+  refreshSeasonsAndLoad();
 });
 
 function saveDefaultCommenter() {
@@ -33,6 +34,12 @@ function saveDefaultCommenter() {
 // ========== 事件绑定 ==========
 function initEventListeners() {
   document.getElementById('fetchBtn').addEventListener('click', fetchAnimeList);
+
+  document.getElementById('seasonSelect').addEventListener('change', e => {
+    const season = e.target.value;
+    if (!season) return;
+    loadSeason(season);
+  });
 
   document.getElementById('defaultName').addEventListener('change', e => {
     defaultCommenter.name = e.target.value;
@@ -60,14 +67,20 @@ function initEventListeners() {
 }
 
 async function exportComments() {
+  const season = currentSeason || '';
+  if (!season) {
+    alert('请先选择要导出的季度');
+    return;
+  }
+
   try {
-    const res = await fetch(`${API_BASE}/transfer/export`);
+    const res = await fetch(`${API_BASE}/transfer/export?season=${encodeURIComponent(season)}`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `anime-comments-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `anime-comments-${season}-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
   } catch (e) {
@@ -286,26 +299,100 @@ function markSyncStatus(title, state) {
   if (state === 'ok') setTimeout(() => { dot.style.color = '#ccc'; }, 1200);
 }
 
-// ========== 抓取番剧 ==========
-async function fetchAnimeList() {
-  const season = document.getElementById('seasonInput').value || getNextSeasonCode();
-  document.getElementById('seasonBadge').textContent = season;
+// ========== 季度加载 / 抓取 ==========
+async function refreshSeasonsAndLoad(preferred) {
+  try {
+    const target = await refreshSeasons(preferred);
+    if (target) {
+      await loadSeason(target);
+    } else {
+      renderAnimeList();
+    }
+  } catch {
+    renderAnimeList();
+  }
+}
+
+async function refreshSeasons(preferred) {
+  const select = document.getElementById('seasonSelect');
+  if (!select) return '';
+
+  const res = await fetch(`${API_BASE}/animes/seasons`);
+  const result = await res.json();
+  const seasons = result.success && Array.isArray(result.data) ? result.data : [];
+
+  if (!seasons.length) {
+    select.innerHTML = '<option value="">-- 暂无已保存的季度 --</option>';
+    return '';
+  }
+
+  select.innerHTML = seasons
+    .map(s => {
+      const label = s.comment_count
+        ? `${s.season}（${s.anime_count} 部 / ${s.comment_count} 条评论）`
+        : `${s.season}（${s.anime_count} 部）`;
+      return `<option value="${escapeHtml(s.season)}">${escapeHtml(label)}</option>`;
+    })
+    .join('');
+
+  let target = '';
+  if (preferred && seasons.some(s => s.season === preferred)) {
+    target = preferred;
+  } else if (seasons.length) {
+    target = seasons[0].season;
+  }
+  select.value = target;
+  return target;
+}
+
+async function loadSeason(season) {
+  if (!season) return;
   currentSeason = season;
-  showLoading('正在抓取番剧列表...');
+  document.getElementById('seasonInput').value = season;
+  showLoading('正在加载季度数据...');
 
   try {
-    const res = await fetch(`${API_BASE}/fetch-anime?season=${season}`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const res = await fetch(`${API_BASE}/animes?season=${encodeURIComponent(season)}`);
     const result = await res.json();
-    if (!result.success) throw new Error(result.error || '抓取失败');
+    if (!result.success) throw new Error(result.error || '加载失败');
 
-    projectData.animes = result.data.map(a => ({ ...a, comments: [] }));
+    projectData.animes = (result.data || []).map(a => ({ ...a, comments: [] }));
 
     const cloudRes = await fetch(`${API_BASE}/comments`);
     const cloud = await cloudRes.json();
     if (cloud.success) mergeServerComments(cloud.data);
 
     renderAnimeList();
+  } catch (err) {
+    alert(`加载季度失败：${err.message}`);
+    renderAnimeList();
+  } finally {
+    hideLoading();
+  }
+}
+
+async function fetchAnimeList() {
+  const season = document.getElementById('seasonInput').value.trim() || getNextSeasonCode();
+  document.getElementById('seasonInput').value = season;
+  currentSeason = season;
+  showLoading('正在抓取番剧列表...');
+
+  try {
+    const res = await fetch(`${API_BASE}/fetch-anime?season=${encodeURIComponent(season)}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const result = await res.json();
+    if (!result.success) throw new Error(result.error || '抓取失败');
+    if (!result.data || !result.data.length) {
+      alert('这个季度没有抓到番剧数据');
+      return;
+    }
+
+    const target = await refreshSeasons(season);
+    if (target) {
+      await loadSeason(target);
+    } else {
+      renderAnimeList();
+    }
   } catch (err) {
     alert(`抓取失败：${err.message}`);
   } finally {
@@ -321,7 +408,8 @@ function renderAnimeList() {
   if (!projectData.animes?.length) {
     container.innerHTML = `
       <div class="empty-state">
-        <div>点击"从 yuc.wiki 抓取"获取番剧列表</div>
+        <div>还没有保存的季度，先输入季度代码（如 202610）并点击"从 yuc.wiki 抓取"</div>
+        <div>抓取后番剧信息会保存到本地，下次打开可直接从季度下拉菜单切换</div>
         <div>输入昵称与 QQ 号，然后在右侧给番剧写评论</div>
         <div>评论会自动实时同步，其他人也能看到</div>
       </div>`;
